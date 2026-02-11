@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRADE ENGLISH X AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --brand-color: #1e40af;       /* 메인 컬러 */
+            --bg-color: #f1f5f9;          /* 배경색 */
+            --text-main: #1e293b;         /* 본문 텍스트 */
+            --card-bg: #ffffff;
+            --border: #cbd5e1;
+            
+            /* 정답/오답/하이라이트 */
+            --success-bg: #dcfce7; --success-text: #166534;
+            --error-bg: #fee2e2; --error-text: #991b1b;
+            --highlight-bg: #fef08a; --highlight-text: #000000;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 레이아웃 공통 --- */
+        .page-container {
+            display: none; /* 기본 숨김 */
+            width: 100%;
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .page-container.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .inner-wrap {
+            width: 100%; max-width: 600px;
+            padding: 2rem; text-align: center; margin-top: 5vh;
+        }
+
+        .nav-back-btn {
+            background: none; border: none; color: #64748b; font-size: 1rem; cursor: pointer;
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 5px; font-weight: 600;
+        }
+        .nav-back-btn:hover { color: var(--brand-color); }
+
+        /* --- 1페이지: HOME --- */
+        #page-home {
+            background: linear-gradient(135deg, #1e40af 0%, #172554 100%);
+            color: white; justify-content: center;
+        }
+        .hero-logo { font-size: 3.5rem; font-weight: 900; margin-bottom: 1.5rem; line-height: 1.1; letter-spacing: -1px; }
+        .hero-logo span { color: #60a5fa; }
+        .start-btn {
+            background: white; color: var(--brand-color); border: none;
+            padding: 1rem 3rem; font-size: 1.2rem; font-weight: 800; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.2); transition: transform 0.2s;
+        }
+        .start-btn:hover { transform: scale(1.05); }
+
+        /* --- 메뉴 카드 스타일 (공통) --- */
+        .menu-header { margin-bottom: 2rem; text-align: left; }
+        .menu-title { font-size: 2rem; font-weight: 800; color: var(--brand-color); margin-bottom: 0.5rem; }
+        .menu-subtitle { color: #64748b; font-size: 1rem; }
+
+        .menu-grid { display: grid; gap: 1rem; width: 100%; }
+        .menu-card {
+            background: white; padding: 1.5rem; border-radius: 16px;
+            border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 1.1rem; font-weight: 700; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .menu-card:hover { border-color: var(--brand-color); transform: translateY(-2px); }
+        .menu-card i { color: var(--brand-color); }
+        .menu-card.disabled { opacity: 0.5; cursor: not-allowed; background: #f8fafc; }
+
+        /* --- 6페이지: 퀴즈 (기존 스타일 유지) --- */
+        #page-quiz .inner-wrap { max-width: 900px; margin-top: 0; padding: 0 1.5rem 2rem; }
+        
+        header.quiz-header {
+            width: 100%; background: white; padding: 1rem 2rem;
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .quiz-title { font-weight: 800; font-size: 1.2rem; color: var(--brand-color); }
+        .timer-badge { font-family: monospace; font-weight: 700; background: #f1f5f9; padding: 6px 14px; border-radius: 20px; color: #334155; }
+
+        /* 문제 카드 */
+        .quiz-card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); padding: 2rem; margin: 2rem 0; text-align: left; }
+        .q-badge { display: inline-block; background: var(--brand-color); color: white; padding: 4px 12px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; margin-bottom: 1rem; }
+        .q-text { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-bottom: 1.5rem; word-break: keep-all; }
+        .q-context { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid var(--brand-color); padding: 1.2rem; border-radius: 4px; margin-bottom: 1.5rem; white-space: pre-line; color: #475569; }
+
+        /* 보기 버튼 */
+        .options-list { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            width: 100%; text-align: left; padding: 14px 18px;
+            background: white; border: 1px solid var(--border); border-radius: 8px;
+            font-size: 1rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px;
+        }
+        .option-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+        .option-btn.correct { background: var(--success-bg); border-color: var(--success-text); color: var(--success-text); font-weight: 700; }
+        .option-btn.wrong { background: var(--error-bg); border-color: var(--error-text); color: var(--error-text); }
+
+        /* 해설 및 원문 박스 */
+        .solution-section { display: none; margin-top: 2.5rem; border-top: 2px solid #f1f5f9; padding-top: 2rem; animation: fadeIn 0.4s; }
+        .source-box { border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+        .source-header { background: #e2e8f0; padding: 10px 15px; font-weight: 700; color: #334155; border-bottom: 1px solid #cbd5e1; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+        .text-en { padding: 15px; font-family: 'Segoe UI', sans-serif; font-size: 1rem; color: #1e293b; background: white; text-align: left; white-space: normal; }
+        .text-ko { padding: 15px; background: #f8fafc; border-top: 1px dashed #cbd5e1; font-size: 0.95rem; color: #475569; text-align: left; display: flex; gap: 10px; }
+        .highlight { background: var(--highlight-bg); font-weight: 700; padding: 2px 0; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+        .analysis-item { margin-bottom: 1.5rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px; border-left: 5px solid var(--brand-color); text-align: left; }
+        .point-tag { display: inline-block; font-size: 0.8rem; font-weight: 800; padding: 4px 8px; border-radius: 4px; margin-bottom: 0.5rem; }
+        .tag-answer { background: var(--success-bg); color: var(--success-text); }
+        .tag-concept { background: #dbeafe; color: #1e40af; }
+        .tag-deep { background: #ffedd5; color: #9a3412; }
+        .tag-wrong { background: #fee2e2; color: #991b1b; }
+
+        .save-btn { width: 100%; padding: 14px; background: var(--brand-color); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 1rem; display: flex; justify-content: center; gap: 8px; }
+        
+        .comp-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; background: white; }
+        .comp-table th, .comp-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+        .comp-table th { background-color: #f1f5f9; width: 25%; }
+    </style>
+</head>
+<body>
+
+<div id="page-home" class="page-container active">
+    <div class="inner-wrap">
+        <div class="hero-logo">TRADE<br>ENGLISH<br><span>X AI</span></div>
+        <p style="font-size:1.1rem; opacity:0.8; margin-bottom:3rem;">AI와 함께하는 스마트한 무역영어 학습</p>
+        <button class="start-btn" onclick="goToPage('course')">START</button>
+    </div>
+</div>
+
+<div id="page-course" class="page-container">
+    <div class="inner-wrap">
+        <button class="nav-back-btn" onclick="goToPage('home')"><i class="fas fa-arrow-left"></i> 처음으로</button>
+        <div class="menu-header">
+            <h2 class="menu-title">Course</h2>
+            <p class="menu-subtitle">학습할 자격증을 선택해주세요.</p>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="selectCourse('무역영어 1급')">
+                <span><i class="fas fa-award"></i> 무역영어 1급</span><i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="menu-card disabled"><span>무역영어 2급 (준비중)</span><i class="fas fa-lock"></i></div>
+            <div class="menu-card disabled"><span>국제무역사 (준비중)</span><i class="fas fa-lock"></i></div>
+        </div>
+    </div>
+</div>
+
+<div id="page-session" class="page-container">
+    <div class="inner-wrap">
+        <button class="nav-back-btn" onclick="goToPage('course')"><i class="fas fa-arrow-left"></i> 뒤로가기</button>
+        <div class="menu-header">
+            <h2 class="menu-title">Session</h2>
+            <p class="menu-subtitle">기출문제 회차를 선택해주세요.</p>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="selectSession(110)"><span>제110회 기출문제</span><i class="fas fa-chevron-right"></i></div>
+            <div class="menu-card" onclick="selectSession(109)"><span>제109회 기출문제</span><i class="fas fa-chevron-right"></i></div>
+            <div class="menu-card" onclick="selectSession(108)"><span>제108회 기출문제</span><i class="fas fa-chevron-right"></i></div>
+            <div class="menu-card" onclick="selectSession(107)"><span>제107회 기출문제</span><i class="fas fa-chevron-right"></i></div>
+            <div class="menu-card" onclick="selectSession(106)"><span>제106회 기출문제</span><i class="fas fa-chevron-right"></i></div>
+            <div class="menu-card" onclick="selectSession(105)" style="border-color:var(--brand-color); background:#eff6ff;">
+                <span><i class="fas fa-star" style="color:orange;"></i> 제105회 기출문제</span><i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="page-mode" class="page-container">
+    <div class="inner-wrap">
+        <button class="nav-back-btn" onclick="goToPage('session')"><i class="fas fa-arrow-left"></i> 뒤로가기</button>
+        <div class="menu-header">
+            <h2 class="menu-title">Study Mode</h2>
+            <p class="menu-subtitle">학습 방식을 선택해주세요.</p>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="selectMode('integrated')">
+                <div style="text-align:left;">
+                    <div style="font-size:1.2rem; font-weight:800; margin-bottom:5px;">통합 문제풀기</div>
+                    <div style="font-size:0.9rem; color:#64748b; font-weight:400;">1~75번까지 실전처럼 풀기</div>
+                </div>
+                <i class="fas fa-layer-group" style="font-size:1.5rem;"></i>
+            </div>
+            <div class="menu-card" onclick="selectMode('subject')">
+                <div style="text-align:left;">
+                    <div style="font-size:1.2rem; font-weight:800; margin-bottom:5px;">과목별 문제풀기</div>
+                    <div style="font-size:0.9rem; color:#64748b; font-weight:400;">취약한 과목만 집중 학습</div>
+                </div>
+                <i class="fas fa-list-ul" style="font-size:1.5rem;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="page-subject" class="page-container">
+    <div class="inner-wrap">
+        <button class="nav-back-btn" onclick="goToPage('mode')"><i class="fas fa-arrow-left"></i> 뒤로가기</button>
+        <div class="menu-header">
+            <h2 class="menu-title">Subject</h2>
+            <p class="menu-subtitle">응시할 과목을 선택해주세요.</p>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="selectSubject(1)">
+                <span>제1과목 영문해석</span><i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="menu-card" onclick="selectSubject(2)">
+                <span>제2과목 영작문</span><i class="fas fa-chevron-right"></i>
+            </div>
+            <div class="menu-card" onclick="selectSubject(3)" style="border-color:var(--brand-color); background:#eff6ff;">
+                <span><i class="fas fa-check-circle"></i> 제3과목 무역실무</span><i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="page-quiz" class="page-container" style="background:white;">
+    <header class="quiz-header">
+        <div class="nav-back-btn" onclick="goBackFromQuiz()" style="margin:0;"><i class="fas fa-arrow-left"></i> 나가기</div>
+        <div class="quiz-title" id="quiz-header-title">무역실무</div>
+        <div class="timer-badge" id="timer">00:00:00</div>
+    </header>
+    <div class="inner-wrap" id="quiz-content-area">
+        </div>
+</div>
+
+<script>
+    // --- 1. 상태 관리 ---
+    const state = {
+        course: '',
+        session: 0,
+        mode: '', // 'integrated' or 'subject'
+        subject: 0
+    };
+
+    // --- 2. 데이터 (105회 3과목 무역실무 - 원문 및 해설 포함 완전판) ---
+    const quizDataBank = [
+        {
+            id: 51,
+            question: "( )안에 들어갈 기술무역계약으로 옳은 것은?\n\n\"( )은 지식재산권의 소유자가 타인에게 그 권리의 사용을 허락하고 사용허락을 받은 자가 대가로서 로열티를 지급할 것을 약속하는 모든 종류의 계약을 말한다.\"",
+            options: ["① 플랜트수출계약", "② 컨소시엄계약", "③ 프랜차이즈계약", "④ 라이센스계약"],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 라이센스계약 (Licensing Agreement)", text: "지식재산권(특허, 상표, 노하우 등)의 소유자(Licensor)가 타인(Licensee)에게 그 권리의 사용을 허락하고, 그 대가로 사용료(Royalty)를 받는 계약을 말합니다." },
+                { type: "concept", title: "주요 용어 정리", text: "<ul><li><b>① 플랜트수출계약:</b> 단순한 기계 수출이 아니라 생산 설비, 공장 건설, 기술적 노하우, 시운전 등 일괄적인 시스템을 수출하는 계약 (Turn-key base).</li><li><b>② 컨소시엄계약:</b> 대규모 프로젝트 수행을 위해 둘 이상의 기업이나 단체가 협력하여 공동으로 입찰에 참여하거나 사업을 수행하는 계약.</li><li><b>③ 프랜차이즈계약:</b> 라이센스 계약의 일종이나, 본부가 가맹점에게 상표뿐만 아니라 경영 지도, 마케팅, 표준화된 운영 방식 등을 포괄적으로 제공하고 통제한다는 점에서 구별됨.</li></ul>" }
+            ]
+        },
+        {
+            id: 52,
+            question: "신용장관습상 은행이 서류심사 시 반드시 확인할 사항에 해당하는 것은?",
+            options: ["① 서류의 형식과 효력에 관한 사항", "② 서류와 신용장조건의 일치여부", "③ 수출자, 운송인 등의 성실성", "④ 물품의 보관상태와 실존여부"],
+            answer: 1, 
+            source: {
+                title: "UCP 600 Article 14 (Standard for Examination of Documents)",
+                en: "A nominated bank acting on its nomination, a confirming bank, if any, and the issuing bank must examine a presentation to determine, <span class='highlight'>on the basis of the documents alone, whether or not the documents appear on their face to constitute a complying presentation.</span>",
+                ko: "지정에 따라 행동하는 지정은행, 확인은행(있는 경우) 및 개설은행은 제시가 문면상 일치하는 제시를 구성하는지 여부를 <b>오직 서류만으로(on the basis of the documents alone)</b> 결정하기 위하여 제시를 심사하여야 한다."
+            },
+            analysis: [
+                { type: "answer", title: "② 서류와 신용장 조건의 일치 여부 (정답)", text: "신용장 거래의 대원칙인 **'추상성의 원칙'**에 따라, 은행은 실제 물품을 보지 않고 오직 서류가 신용장 조건과 문면상 일치하는지(Complying Presentation)만을 심사합니다." },
+                { type: "wrong", title: "오답 상세 분석", text: "<ul><li><b>① 서류의 형식과 효력:</b> 은행은 서류의 위조 여부, 법적 효력, 진정성에 대해 책임지지 않습니다. (UCP 600 제34조 면책 조항)</li><li><b>③, ④ 성실성 및 물품 상태:</b> 은행은 물품의 실존 여부, 보관 상태, 당사자의 성실성 등 실물적/주관적 요소에는 관여하지 않습니다. (UCP 600 제5조)</li></ul>" }
+            ]
+        },
+        {
+            id: 53,
+            question: "국제물품매매계약에 관한 UN 협약 (CISG)이 적용되는 경우, 매수인이 행사할 수 있는 구제권으로 옳은 것을 모두 나열한 것은?",
+            context: "<사례>\n한국의 A사(매수인)는 중국의 B사(매도인)로부터 1,000박스의 유아용 장난감을 수입... 계약과 달리 저급한 품질이어서... 50%의 낮은 가격에 판매될 수 있을 것으로 판명되었다.\nA- 손해배상 청구 / B- 대금감액 청구 / C- 대체물 인도 청구 / D- 계약해제 및 손해배상 청구",
+            options: ["① A", "② A, B", "③ A, B, C", "④ A, B, C, D"],
+            answer: 3, 
+            source: {
+                title: "CISG Article 45 (Buyer's Remedies)",
+                en: "(1) If the seller fails to perform any of his obligations... the buyer may:\n(a) exercise the rights provided in articles 46 to 52;\n(b) claim damages as provided in articles 74 to 77.\n(2) <span class='highlight'>The buyer is not deprived of any right he may have to claim damages by exercising his right to other remedies.</span>",
+                ko: "(1) 매도인이 의무를 이행하지 않는 경우 매수인은: (a) 제46조 내지 제52조(이행청구, 해제 등)의 권리를 행사할 수 있다. (b) 손해배상을 청구할 수 있다.\n(2) <b>매수인은 다른 구제권을 행사하더라도 손해배상을 청구할 권리를 상실하지 않는다.</b>"
+            },
+            analysis: [
+                { type: "answer", title: "④ A, B, C, D 모두 가능", text: "사례에서 물품 가치가 50%나 하락한 것은 계약의 목적을 달성할 수 없는 **'본질적 계약 위반(Fundamental Breach)'**에 해당할 가능성이 높습니다. 따라서 매수인은 CISG 제45조에 따라 모든 구제 수단을 상황에 맞춰 선택하거나 병행할 수 있습니다." },
+                { type: "deep", title: "CISG 구제권 정리", text: "<ul><li><b>손해배상 (Art. 74-77):</b> 다른 구제권과 병행하여 언제든 청구 가능.</li><li><b>대금감액 (Art. 50):</b> 물품 불일치 시 가치 하락분만큼 감액.</li><li><b>대체물인도 (Art. 46):</b> '본질적 계약 위반'일 때만 청구 가능.</li><li><b>계약해제 (Art. 49):</b> '본질적 계약 위반'이거나 추가 기간 내 불이행 시 가능.</li></ul>" }
+            ]
+        },
+        {
+            id: 54,
+            question: "다음 사례에서 CISG가 적용된다고 할 때 옳지 않은 것은?",
+            context: "<사례>...매도인은 즉시 문제의 부품을 교체하여 주겠다고 제의하였다... 매수인은... 거절하였다.",
+            options: ["① 매수인은 매도인에 대하여 부품결함으로 인한 손해 배상을 청구할 수 있다.", "② 매수인은 중요한 부품의 결함을 이유로 계약을 해제 할 수 있다.", "③ 매수인은 그 결함의 치유를 위하여 부품의 교체를 요구할 수 있다.", "④ 매도인은 그의 추완권(right to cure)에 기하여 결함이 있는 부품을 교체할 수 있다."],
+            answer: 1, 
+            source: {
+                title: "CISG Article 48 (Cure after date for delivery)",
+                en: "(1) Subject to article 49, <span class='highlight'>the seller may, even after the date for delivery, remedy at his own expense any failure to perform his obligations</span>, if he can do so without unreasonable delay and without causing the buyer unreasonable inconvenience...",
+                ko: "(1) 제49조를 조건으로, <b>매도인은 인도기일 후라도 자신의 비용으로 의무 불이행을 치유(보완)할 수 있다.</b> 단, 불합리한 지체나 매수인의 불편이 없어야 한다."
+            },
+            analysis: [
+                { type: "answer", title: "② 계약 해제 불가 (정답)", text: "매도인이 불합리한 지체 없이 하자를 고칠 수 있고(하자 치유권), 이것이 매수인에게 큰 불편을 주지 않는다면, **매도인의 하자 치유권이 매수인의 해제권보다 우선**합니다. 따라서 매수인은 즉시 해제할 수 없습니다." }
+            ]
+        },
+        {
+            id: 55,
+            question: "컨테이너선의 운항형태 중 다른 선사의 선복의 일부를 이용할 수 있도록 하는 방식으로 자사의 선박을 운항하지 않고도 자사가 인수한 화물을 수송하는 방식은?",
+            options: ["① 컨소시엄 운항 (Consortium)", "② 전략적 제휴 (Strategic Alliance)", "③ 공동운항 배선 (Joint Service)", "④ 선복임차 (Slot Charter)"],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 선복임차 (Slot Charter)", text: "선박을 직접 운항하지 않는 선사가 타 선사가 운항하는 선박의 일정 공간(Slot)을 빌려(Charter) 자사의 화물을 싣는 방식입니다." },
+                { type: "concept", title: "용어 비교", text: "<ul><li><b>① 컨소시엄:</b> 특정 항로에서 공동 배선, 채산 공유 등 강한 협력.</li><li><b>② 전략적 제휴:</b> 터미널, 장비 공유 등 전 세계적 범위의 포괄적 협력 (예: THE Alliance).</li><li><b>③ 공동운항:</b> 2개 이상 선사가 협정 요율을 적용하며 공동 서비스 제공.</li></ul>" }
+            ]
+        },
+        {
+            id: 56,
+            question: "중재합의에 대한 설명으로 옳지 않은 것은?",
+            options: ["① 유효한 중재합의가 존재하는 경우에는 직소금지의 원칙에 따라 소송으로 분쟁을 해결할 수가 없다.", "② 분쟁 발생 후에도 중재합의는 별도의 중재계약에 의해 이루어질 수 있다.", "③ 우리나라 중재법에 따르면 중재합의는 서면으로 하여야 한다.", "④ 중재합의의 한 형태로서 매매계약서 상에 삽입되어 있는 중재조항은 동 계약서가 무효가 되면 동 중재 조항도 그 효력을 자동적으로 상실하게 된다."],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 중재조항의 독립성 (Separability) 위배", text: "중재 조항은 주 계약(Main Contract)과는 분리된 별도의 합의로 간주됩니다. 따라서 사기나 착오 등으로 **주 계약이 무효/취소되더라도, 중재 조항은 유효하게 존속**하여 분쟁 해결의 기준이 됩니다." },
+                { type: "deep", title: "심화: 분리 원칙 (Doctrine of Separability)", text: "계약의 성립 과정에 하자가 있어 계약 자체가 무효가 되더라도, '이 분쟁을 중재로 해결하자'는 합의만큼은 유효하다는 국제적 원칙입니다." }
+            ]
+        },
+        {
+            id: 57,
+            question: "뉴욕협약 제5조에 따라 중재판정의 승인과 집행의 거절 사유가 될 수 있는 경우가 아닌 것은?",
+            options: ["① 중재합의의 당사자가 그 준거법에 의하여 무능력자 이었을 경우", "② 당사자가 중재인의 선정 또는 중재절차에 관한 적절한 통지를 받지 못하였을 경우", "③ 중재판정이 중재합의 대상의 범위를 벗어난 사항을 다룬 경우", "④ 중재판정의 내용이 그 준거법을 잘못 적용하여 내려진 경우"],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 실체적 판단의 오류 (Error of Law/Fact)", text: "뉴욕협약은 중재의 **'절차적 하자'**나 공공질서 위배 여부만 심사합니다. 중재인이 법리를 오해했거나 사실관계를 잘못 판단했다는 **'실체적 내용(Merits)'은 법원이 재심사하지 않습니다.**" },
+                { type: "concept", title: "뉴욕협약 제5조 거절 사유", text: "1. 당사자 무능력 또는 중재합의의 무효<br>2. 소명 기회의 박탈 (통지 못 받음)<br>3. 권한을 초과한 판정 (초월적 판정)<br>4. 중재판정부 구성의 하자<br>5. 공공질서(Public Policy) 위배" }
+            ]
+        },
+        {
+            id: 58,
+            question: "해상화물운송장(SWB)에 관한 설명으로 옳지 않은 것은?",
+            options: ["① 목적지에서 화물인도청구를 위해 제시할 필요가 없다.", "② 해상화물운송장에 관한 CMI 규칙상 송하인은 수하인이 화물인도를 청구할 때까지 화물처분권을 유보할 수 있다.", "③ 유가증권이다.", "④ 물품이 운송서류보다 먼저 도착지에 도달할 때 유용하다."],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ 유가증권이다 (오답)", text: "해상화물운송장(Sea Waybill)은 **비유통성(Non-negotiable)** 서류입니다. 권리증권(유가증권)인 B/L과 달리 배서에 의한 양도가 불가능합니다." },
+                { type: "deep", title: "SWB vs B/L 상세 비교", text: "<table class='comp-table'><tr><th>구분</th><th>B/L (선하증권)</th><th>SWB (해상화물운송장)</th></tr><tr><td><b>성격</b></td><td>유가증권 (권리증권)</td><td>단순 화물 수취증</td></tr><tr><td><b>유통성</b></td><td>가능 (지시식일 때)</td><td>불가 (기명식)</td></tr><tr><td><b>인도조건</b></td><td>서류 제시 필수 (상환)</td><td>서류 제시 불필요 (신분확인)</td></tr><tr><td><b>용도</b></td><td>담보제공, 양도 목적</td><td>본지사 거래, 단거리 운송</td></tr></table>" }
+            ]
+        },
+        {
+            id: 59,
+            question: "복합운송에 관한 국제규칙 중 FIATA B/L 과 BIMCO의 COMBIDOC 등 표준복합운송증권에 채용되어 실무적으로 널리 사용되고 있는 것은?",
+            options: ["① TCM 조약안", "② UN 국제물품복합운송조약", "③ UNCTAD/ICC 복합운송증권 규칙", "④ 로테르담 규칙"],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ UNCTAD/ICC 복합운송증권 규칙", text: "1992년 제정된 이 규칙은 강제적인 조약은 아니지만, FIATA B/L 등 현재 사용되는 대부분의 표준 복합운송증권 약관의 기초가 되었습니다." },
+                { type: "wrong", title: "오답 체크", text: "<ul><li>① TCM: 채택되지 않은 초안.</li><li>② UN 조약: 발효 요건 미충족으로 발효되지 않음.</li><li>④ 로테르담 규칙: 해상+육상 통합 규칙이나 아직 널리 비준되지 않음.</li></ul>" }
+            ]
+        },
+        {
+            id: 60,
+            question: "위탁가공무역방식에서 파생될 수 있는 수출거래형태와 관련성이 가장 적은 것은?",
+            options: ["① 연계무역", "② 외국인수수입", "③ 외국인도수출", "④ 무환수출입"],
+            answer: 0, 
+            analysis: [
+                { type: "answer", title: "① 연계무역 (Counter Trade)", text: "연계무역은 수출입을 연계하여 대금 결제를 물품으로 상쇄하거나 대응 구매하는 방식(물물교환, 구상무역, 절충교역 등)입니다. 가공임을 주고받는 위탁가공무역과는 구조가 다릅니다." },
+                { type: "concept", title: "위탁가공 관련 형태", text: "<ul><li><b>외국인도수출:</b> 원자재를 해외로 보내고, 완제품을 현지에서 바로 인도하는 경우.</li><li><b>외국인수수입:</b> 해외에서 가공된 완제품을 국내 반입 없이 제3국으로 판매하거나 인수하는 경우.</li><li><b>무환수출입:</b> 가공을 위해 원자재를 보낼 때 대금을 받지 않고(무환) 반출하는 과정.</li></ul>" }
+            ]
+        },
+        {
+            id: 61,
+            question: "해상보험증권의 해석원칙에 따라 우선적 효력을 갖는 순서대로 나열한 것은?",
+            options: ["① ICC 약관 → 난외약관 → 본문약관 → 수기약관", "② 특별약관 → ICC 약관 → 수기약관 → 타자약관", "③ 수기약관 → 타자약관 → 난외약관 → 본문약관", "④ 수기약관 → 타자약관 → 스탬프약관 → 본문약관"],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 수기 → 타자 → 스탬프 → 본문", text: "계약 해석의 원칙상, 당사자의 구체적인 의사가 나중에 반영된 것일수록 우선합니다. 이미 인쇄된 부동문자보다 직접 쓴 글씨가 가장 강력합니다." },
+                { type: "concept", title: "효력 순서 암기", text: "Handwritten(수기) > Typed(타자) > Stamped(도장/특별약관) > Printed(본문/ICC약관)" }
+            ]
+        },
+        {
+            id: 62,
+            question: "전손에 관한 설명으로 옳지 않은 것은?",
+            options: ["① 선박의 행방불명은 추정전손에 속한다.", "② 화물의 점유를 박탈당하고 그것을 회복할 가망이 없는 경우는 추정전손에 속한다.", "③ 물건 본래의 성질을 상실한 경우 현실전손이 된다.", "④ 화물의 수리비와 목적지까지의 운반비가 도착 후의 화물가액을 초과하는 경우 추정전손이 된다."],
+            answer: 0, 
+            analysis: [
+                { type: "answer", title: "① 행방불명은 현실전손 (정답)", text: "영국해상보험법(MIA) 제58조에 따라 선박이 출항 후 상당 기간 소식이 없는 **'행방불명(Missing Ship)'은 현실전손(Actual Total Loss)**으로 간주합니다. 추정전손이 아닙니다." },
+                { type: "deep", title: "전손의 종류 구분", text: "<ul><li><b>현실전손:</b> 물리적 멸실, 성질 상실(Specie Loss), 회복 불가능한 박탈(행방불명 포함).</li><li><b>추정전손:</b> 물리적으로는 남아있으나 수리비가 가치를 초과하는 경제적 전손 (위부 필요).</li></ul>" }
+            ]
+        },
+        {
+            id: 63,
+            question: "신용장통일규칙(UCP 600) 상 '신용장양도'에 관한 설명으로 옳지 않은 것은?",
+            options: ["① 신용장이 양도가능하기 위해서는 신용장에 \"양도가능(transferable)\"이라고 기재되어야 한다.", "② 양도은행이라 함은 신용장을 양도하는 지정은행을 말하며, 개설은행은 양도은행이 될 수 없다.", "③ 양도와 관련하여 발생한 모든 수수료는 제1 수익자가 부담하는 것이 원칙이다.", "④ 제2 수익자에 의한 또는 그를 대리하여 이루어지는 서류의 제시는 양도은행에 이루어져야 한다."],
+            answer: 1, 
+            source: {
+                title: "UCP 600 Article 38 (Transferable Credits)",
+                en: "d. ... a transferring bank means a nominated bank that transfers the credit... <span class='highlight'>An issuing bank may be a transferring bank.</span>",
+                ko: "d. 양도은행이란 신용장을 양도하는 지정은행을 말한다... <b>개설은행도 양도은행이 될 수 있다.</b>"
+            },
+            analysis: [
+                { type: "answer", title: "② 개설은행도 양도 가능", text: "양도은행은 신용장 양도 권한을 가진 지정은행을 말하며, 개설은행 자신도 양도은행이 되어 직접 양도 업무를 수행할 수 있습니다." },
+                { type: "concept", title: "양도 핵심 포인트", text: "<ul><li>신용장에 'Transferable' 명시 필수.</li><li>1회에 한하여 양도 가능 (제2수익자 -> 제3수익자 불가).</li><li>양도 수수료는 제1수익자가 부담.</li><li>제2수익자의 서류 제시는 반드시 양도은행으로.</li></ul>" }
+            ]
+        },
+        {
+            id: 64,
+            question: "운송 중 화물의 손해에 대해 용선자는 아무런 책임도 부담하지 않는다는 취지의 조항은?",
+            options: ["① Jason Clause", "② Himalaya Clause", "③ Demise Clause", "④ Indemnity Clause"],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ Demise Clause (선박임대차 조항)", text: "\"이 선하증권에 용선자가 서명했더라도, 본 계약은 선주(Shipowner)와의 계약으로 본다\"는 조항입니다. 용선자가 화물 손해배상 책임을 회피하고 선주에게 전가하기 위해 사용합니다." },
+                { type: "wrong", title: "오답 용어", text: "<ul><li><b>① Jason Clause:</b> 운송인 과실 시에도 공동해손 분담금 청구 가능.</li><li><b>② Himalaya Clause:</b> 운송인의 사용인/대리인에게도 면책특권 확대.</li><li><b>④ Indemnity Clause:</b> 보상/면책 조항.</li></ul>" }
+            ]
+        },
+        {
+            id: 65,
+            question: "무역보험에서 보험계약자나 피보험자에 의한 보험사고의 역 선택(Anti-selection)을 방지하기 위한 내용이 아닌 것은?",
+            options: ["① 보험기간의 제한", "② 보험책임 시기(始期)의 제한", "③ 포괄보험의 실시", "④ 보험계약자의 통지의무"],
+            answer: 3, 
+            analysis: [
+                { type: "answer", title: "④ 통지의무 (Duty of Notice)", text: "통지의무는 계약 성립 후 위험 변경/증가 시 또는 사고 발생 시 알리는 '사후 관리' 의무입니다. 역선택(리스크 높은 자가 보험에 가입하려는 성향)을 막는 사전적 장치가 아닙니다." },
+                { type: "deep", title: "역선택 방지 장치", text: "1. <b>기간 제한:</b> 위험이 극도로 높은 시기만 골라 가입하는 것을 방지.<br>2. <b>책임 시기 제한:</b> 이미 사고 난 후 가입하는 것을 방지.<br>3. <b>포괄보험:</b> 좋은 물건과 나쁜 물건을 묶어서 인수." }
+            ]
+        },
+        {
+            id: 66,
+            question: "무역금융 융자대상이 되지 않는 것은?",
+            options: ["① D/A, D/P 방식에 의한 물품 수출", "② 중계무역방식에 의한 물품 수출", "③ CAD, COD 방식에 의한 물품 수출", "④ 구매확인서에 의한 수출용 원자재의 국내 공급"],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ CAD, COD 방식", text: "CAD(서류상환)나 COD(현금상환)는 선적 후 대금이 즉시 회수되거나 물품 인도 시점에 결제되므로, 자금 회수 기간이 짧아 은행이 별도로 융자(Loan)를 해줄 필요성이 낮습니다." },
+                { type: "concept", title: "무역금융 대상", text: "수출 실적이 인정되고 외상 기간이 있어 자금 지원이 필요한 거래 (L/C, D/A, D/P, 내국신용장/구매확인서 등)." }
+            ]
+        },
+        {
+            id: 67,
+            question: "다음 내용 중 옳지 않은 것은?",
+            options: ["① 신용장에서 \"invoice\"를 요구하는 경우 proforma invoice 는 수리되지 않는다.", "② 신용장에서 \"Commercial Invoice\" 라고만 표기된 경우, 송장 상에 서명이나 발행일자의 표시가 없어도 된다.", "③ 신용장에서 MTD를 요구하는 경우 B/L 명칭도 사용 가능하다.", "④ AWB의 운임은 Weight 와 Volume 중에서 더 싼 요금이 적용된다."],
+            answer: 3, 
+            source: {
+                title: "UCP 600 Article 18 (Commercial Invoice)",
+                en: "A commercial invoice:<br>iv. <span class='highlight'>need not be signed.</span>",
+                ko: "상업송장은: ... iv. <b>서명될 필요가 없다.</b>"
+            },
+            analysis: [
+                { type: "answer", title: "④ 운임 적용 오류", text: "항공화물 운임(AWB)은 실중량(Actual Weight)과 용적중량(Volume Weight) 중 **'더 높은(Higher)'** 요금이 적용됩니다. (항공사 수익 극대화)" },
+                { type: "concept", title: "송장 서명 (UCP 600)", text: "신용장 거래에서 상업송장은 별도의 서명이나 발행일자가 없어도 유효합니다. (②번 보기는 옳은 설명)" }
+            ]
+        },
+        {
+            id: 68,
+            question: "국제식물보호협약(IPPC)에 따라 수입물품의 포장재가 목재인 경우, 훈증 처리를 증명하기 위해 요구되는 증명서는?",
+            options: ["① Certificate of Origin", "② Certificate of Quarantine", "③ Certificate of Fumigation", "④ Certificate of Inspection"],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ Certificate of Fumigation (훈증소독증명서)", text: "목재 포장재(Pallet, Dunnage 등)에 병해충이 묻어 들어오는 것을 막기 위해 훈증(MB) 또는 열처리 소독을 완료했음을 증명하는 서류입니다." }
+            ]
+        },
+        {
+            id: 69,
+            question: "선적품의 운송에 이용되는 선박(vessel)의 종류에 대한 설명으로 옳지 않은 것은?",
+            options: ["① Liner는 정기적으로 운항하는 구간에 사용되는 선박으로 주로 산적화물(bulk cargo)을 운송한다.", "② Ro/Ro선은 기중기를 사용하지 않고 화물을 적재한 트레일러가 그대로 선내에 들어가는 구조의 선박이다.", "③ LASH선은 화물을 적재한 부선을 본선에 설치된 기중기로 선상에 올려놓을 수 있는 구조의 선박이다.", "④ Tanker는 액체화물을 운송하는 구조의 선박으로 LNG선, LPG선 및 석유제품운반선 등이 있다."],
+            answer: 0, 
+            analysis: [
+                { type: "answer", title: "① Liner 설명 오류", text: "정기선(Liner)은 정해진 일정에 따라 운항하며 주로 **컨테이너 화물**이나 일반 잡화(General Cargo)를 운송합니다. 곡물, 석탄 등 포장되지 않은 **산적화물(Bulk Cargo)은 주로 부정기선(Tramp)**이 운송합니다." }
+            ]
+        },
+        {
+            id: 70,
+            question: "신용장과 관련한 서류거래의 원칙이라고 볼 수 없는 것은?",
+            options: ["① 계약에 적합한 상품이 선적되었다면 서류에 하자가 있더라도 대금을 지급받을 수 있다.", "② 신용장의 추상성의 원칙과 유사하다.", "③ 은행은 실물의 움직임과 연관이 없음을 의미한다.", "④ 신용장 거래는 상품과 기타 용역거래가 아닌 서류상의 거래임을 나타내는 것이다."],
+            answer: 0, 
+            source: {
+                title: "UCP 600 Article 5 (Documents v. Goods, Services or Performance)",
+                en: "<span class='highlight'>Banks deal with documents and not with goods, services or performance to which the documents may relate.</span>",
+                ko: "<b>은행은 서류를 취급하는 것이지, 그 서류가 관계될 수 있는 물품, 용역 또는 의무이행을 취급하는 것이 아니다.</b>"
+            },
+            analysis: [
+                { type: "answer", title: "① 하자 서류 지급 불가", text: "신용장은 엄격한 **'서류 거래'**입니다. 실제 물품이 계약과 완벽히 일치하더라도, **제시된 서류에 하자(Discrepancy)가 있다면 은행은 대금 지급을 거절**합니다." },
+                { type: "concept", title: "추상성의 원칙", text: "은행은 서류만 취급하며, 실물 거래와는 독립적으로 업무를 처리한다는 원칙입니다." }
+            ]
+        },
+        {
+            id: 71,
+            question: "도착항의 항만사정이 선박으로 혼잡할 경우 신속히 하역할 수 없게 되어 선박의 가동률이 저하되어 선박회사에 손해가 발생하므로 이를 화주에 전가하는 정기선 운임의 할증료를 무엇이라 하는가?",
+            options: ["① 장척할증료", "② 항만변경료", "③ 체화할증료", "④ 환적할증료"],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ 체화할증료 (Port Congestion Surcharge)", text: "항만이 붐벼서 선박이 접안하지 못하고 대기함에 따라 발생하는 손실을 보전하기 위해 부과하는 할증료입니다." },
+                { type: "deep", title: "주요 할증료 정리 (빈출)", text: "<table class='comp-table'><tr><th>약어</th><th>명칭</th><th>설명</th></tr><tr><td><b>BAF</b></td><td>유류할증료</td><td>유가 인상 시 부과</td></tr><tr><td><b>CAF</b></td><td>통화할증료</td><td>환율 변동 손실 보전</td></tr><tr><td><b>LSS</b></td><td>저유황유할증료</td><td>환경규제로 비싼 연료 사용 시 부과</td></tr><tr><td><b>CIC</b></td><td>컨테이너불균형료</td><td>컨테이너 수급 불균형 해소 비용</td></tr></table>" }
+            ]
+        },
+        {
+            id: 72,
+            question: "중국에서 물품을 수입하는 명동상사는 저급한 물품이 선적될 것을 우려하고 있다. 명동상사가 이런 위험을 줄이기 위해 계약체결 시 고려할 수 있는 내용으로 가장 옳지 않은 것은?",
+            options: ["① 중국 수출상이 대금 청구 시 독립된 검사기관이 발행한 'Inspection Certificate'를 제출할 것을 요구한다.", "② 이행보증신용장을 요구한다.", "③ 일람불 신용장 대신 기한부 신용장 방식을 이용한다.", "④ 철저한 신용조사를 통하여 신용도가 높은 업체와 거래한다."],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ 기한부 신용장 (Usance L/C)", text: "Usance L/C는 대금 지급 시기를 늦춰주는 금융 혜택일 뿐입니다. 서류를 인수(Acceptance)하는 순간 지급 확약이 발생하므로, 나중에 물품 하자를 발견해도 대금 지급 의무를 피하기 어렵습니다. 품질 보증 수단으로는 부적합합니다." },
+                { type: "concept", title: "품질 관리 수단", text: "선적 전 검사증명서(①), 이행보증(②), 신용조사(④) 등은 사전에 품질 위험을 줄이는 데 효과적입니다." }
+            ]
+        },
+        {
+            id: 73,
+            question: "수출입대금결제방식에 대한 설명으로 옳지 않은 것은?",
+            options: ["① COD(Cash on Delivery) 방식은 수입지에 수출업자의 대리인이 있는 경우 사용하기에 적절하다.", "② CAD(Cash against Document) 방식은 통상적으로 수출업자가 선적 후 선적서류를 수출지의 수입업자 대리인에게 제시하여 서류와 상환으로 대금이 결제되는 방식이다.", "③ Open Account 방식에서는 선적서류가 은행을 통하여 송부된 후 일정기간 후에 대금지급이 이루어진다.", "④ T/T(Telegraphic Transfer) 방식은 수입업자의 요청에 따라 송금은행이 지급은행에 대하여 일정한 금액을 지급해 줄 것을 위탁하는 지급지시서를 전신으로 발행하므로 신속한 송금이 가능하다."],
+            answer: 2, 
+            analysis: [
+                { type: "answer", title: "③ OA (Open Account) 설명 오류", text: "Open Account(청산계정) 방식은 **선적서류를 은행을 통하지 않고, 수출상이 수입상에게 직접(Directly) 송부**합니다. 은행은 추후 만기일에 대금 송금 역할만 수행합니다." },
+                { type: "deep", title: "결제 방식 심화 비교", text: "<table class='comp-table'><tr><th>방식</th><th>서류 흐름</th><th>결제 시점</th><th>특징</th></tr><tr><td><b>CWO</b></td><td>직접 송부</td><td>주문 시 (선불)</td><td>수출자 유리</td></tr><tr><td><b>COD</b></td><td>직접/대리인</td><td>물품 인도 시</td><td>현품 상환 (B/L 불필요)</td></tr><tr><td><b>CAD</b></td><td>은행/대리인</td><td>서류 인도 시</td><td>서류 상환 (유럽형 D/P)</td></tr><tr><td><b>OA</b></td><td><b>직접 송부</b></td><td>선적 후 일정기간 후</td><td>수입자 유리 (외상)</td></tr></table>" }
+            ]
+        },
+        {
+            id: 74,
+            question: "관세법상 입항전수입신고에 관한 설명으로 옳은 것은?",
+            options: ["① 입항전수입신고가 된 물품은 우리나라에 도착한 것으로 보지 않는다.", "② 입항전수입신고는 당해 물품을 적재한 선박 또는 항공기가 우리나라에 입항하기 7일전(항공기의 경우 1일전) 부터 할 수 있다.", "③ 검사대상으로 결정된 물품은 수입신고지 관할 세관장이 적재상태에서 검사가 가능하다고 인정하는 경우, 해당 물품을 적재한 선박이나 항공기에서 검사할 수 있다.", "④ 입항전수입신고된 물품의 통관절차 등에 관하여 필요한 사항은 세관장이 정한다."],
+            answer: 1, 
+            analysis: [
+                { type: "answer", title: "② 신고 시기 (기출 당시 기준)", text: "2016년 기출 당시에는 정답이었으나, **현행 관세법상 선박은 입항 5일 전, 항공기는 1일 전**부터 신고 가능합니다. (법 개정 주의)" },
+                { type: "concept", title: "개념 정리", text: "<ul><li>① 입항 전 신고 수리 시 도착한 것으로 봅니다.</li><li>③ 적재상태 검사 가능합니다.</li><li>④ 절차는 '관세청장'이 정합니다.</li></ul>" }
+            ]
+        },
+        {
+            id: 75,
+            question: "포페이팅(forfaiting) 결제방식으로 옳지 않은 것은?",
+            options: ["① 소구권 없이 외상채권(약속어음 또는 환어음)의 할인", "② 변동금리에 의한 할인", "③ 현금을 대가로 외상채권 포기 또는 양도", "④ 수입업자 거래은행의 지급보증서 또는 aval(어음보증)이 필요"],
+            answer: 1, 
+            analysis: [
+                { type: "answer", title: "② 변동금리 오류", text: "포페이팅은 포페이터가 환리스크와 금리 변동 리스크를 모두 부담하므로, 일반적으로 **'고정금리(Fixed Rate)'** 할인율을 적용합니다." },
+                { type: "deep", title: "포페이팅(Forfaiting) 핵심 3요소", text: "<ul><li><b>1. Without Recourse:</b> 소구권 포기 (수입상 부도나도 수출상에게 책임 안 물음).</li><li><b>2. AVAL:</b> 수입상 거래은행의 지급보증 필수.</li><li><b>3. 중장기 채권:</b> 주로 기한부 어음을 대상으로 함.</li></ul>" }
+            ]
+        }
+    ];
+
+    // --- 3. 네비게이션 로직 ---
+    function goToPage(pageId) {
+        document.querySelectorAll('.page-container').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(`page-${pageId}`).classList.add('active');
+    }
+
+    function selectCourse(courseName) {
+        state.course = courseName;
+        goToPage('session');
+    }
+
+    function selectSession(sessionNum) {
+        state.session = sessionNum;
+        if (sessionNum === 105) {
+            goToPage('mode'); // 105회는 모드 선택으로
+        } else {
+            alert("준비중인 회차입니다. (현재 105회만 가능)");
+        }
+    }
+
+    function selectMode(modeName) {
+        state.mode = modeName;
+        if (modeName === 'integrated') {
+            // 통합 문제 풀이: 바로 퀴즈 페이지로 (문제 타이틀만 변경)
+            document.getElementById('quiz-header-title').innerText = "제105회 통합문제";
+            loadQuiz();
+            goToPage('quiz');
+        } else {
+            // 과목별 풀이: 과목 선택 페이지로
+            goToPage('subject');
+        }
+    }
+
+    function selectSubject(subjectNum) {
+        state.subject = subjectNum;
+        if (subjectNum === 3) {
+            document.getElementById('quiz-header-title').innerText = "제3과목 무역실무";
+            loadQuiz();
+            goToPage('quiz');
+        } else {
+            alert("준비중인 과목입니다. (현재 3과목만 가능)");
+        }
+    }
+
+    function goBackFromQuiz() {
+        if (state.mode === 'integrated') {
+            goToPage('mode');
+        } else {
+            goToPage('subject');
+        }
+    }
+
+    // --- 4. 퀴즈 렌더링 로직 ---
+    function loadQuiz() {
+        const container = document.getElementById('quiz-content-area');
+        container.innerHTML = '';
+
+        quizDataBank.forEach((q, idx) => {
+            const card = document.createElement('div');
+            card.className = 'quiz-card';
+            card.innerHTML = `
+                <span class="q-badge">문제 ${q.id}</span>
+                <div class="q-text">${q.question}</div>
+                ${q.context ? `<div class="q-context">${q.context}</div>` : ''}
+                
+                <div class="options-list">
+                    ${q.options.map((opt, i) => `
+                        <button class="option-btn" onclick="check(${idx}, ${i}, this)">
+                            <span style="font-weight:700; color:#1e40af; width:25px;">${['①','②','③','④'][i]}</span>
+                            ${opt.replace(/^[①-④]\s*/, '')}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div class="solution-section" id="sol-${idx}">
+                    ${q.source ? `
+                        <div class="source-box">
+                            <div class="source-header"><i class="fas fa-book"></i> 원문 근거: ${q.source.title}</div>
+                            <div class="text-en">${q.source.en}</div>
+                            <div class="text-ko"><i class="fas fa-language"></i> <span>${q.source.ko}</span></div>
+                        </div>
+                    ` : ''}
+
+                    ${q.analysis.map(item => `
+                        <div class="analysis-item">
+                            <span class="point-tag tag-${item.type}">${item.title.split('(')[0]}</span>
+                            <div style="font-weight:700; margin-bottom:5px;">${item.title}</div>
+                            <div style="line-height:1.6; color:#475569;">${item.text}</div>
+                        </div>
+                    `).join('')}
+                    
+                    <button class="save-btn" onclick="saveNote(${q.id})">
+                        <i class="fas fa-bookmark"></i> 오답노트에 저장
+                    </button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    window.check = (qIdx, oIdx, el) => {
+        const sol = document.getElementById(`sol-${qIdx}`);
+        if(sol.style.display === 'block') return;
+
+        const isCorrect = oIdx === quizDataBank[qIdx].answer;
+        const buttons = el.parentElement.querySelectorAll('.option-btn');
+        
+        if(isCorrect) {
+            el.classList.add('correct');
+        } else {
+            el.classList.add('wrong');
+            buttons[quizDataBank[qIdx].answer].classList.add('correct');
+        }
+        
+        sol.style.display = 'block';
+    };
+
+    window.saveNote = (id) => {
+        alert(`${id}번 문제가 저장되었습니다.`);
+    };
+
+    // 타이머
+    let secs = 0;
+    setInterval(() => {
+        secs++;
+        const h = String(Math.floor(secs/3600)).padStart(2,'0');
+        const m = String(Math.floor((secs%3600)/60)).padStart(2,'0');
+        const s = String(secs%60).padStart(2,'0');
+        document.getElementById('timer').innerText = `${h}:${m}:${s}`;
+    }, 1000);
+
+</script>
+</body>
+</html>
